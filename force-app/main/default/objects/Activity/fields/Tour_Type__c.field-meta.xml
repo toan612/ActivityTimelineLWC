@@ -9,14 +9,19 @@
         <valueSetDefinition>
             <sorted>false</sorted>
             <value>
-                <fullName>In-person</fullName>
+                <fullName>School Tour</fullName>
                 <default>false</default>
-                <label>In-person</label>
+                <label>School Tour</label>
             </value>
             <value>
                 <fullName>Virtual</fullName>
                 <default>false</default>
                 <label>Virtual</label>
+            </value>
+            <value>
+                <fullName>Admission Phone Call</fullName>
+                <default>false</default>
+                <label>Admission Phone Call</label>
             </value>
         </valueSetDefinition>
     </valueSet>
