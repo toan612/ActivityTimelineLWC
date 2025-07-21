@@ -14,15 +14,21 @@ public class LeadTriggerHandler {
             if (String.isBlank(inputCode)) {
                 lead.Country_Code_Phone__c = '+65';
             } else {
-                inputCode = inputCode.trim().replaceAll('[^\\d\\+]', '');
+                inputCode = inputCode.trim();
 
-                if (inputCode.startsWith('00')) {
-                    inputCode = '+' + inputCode.substring(2);
-                } else if (!inputCode.startsWith('+') && inputCode.length() <= 3 &&
-                           Pattern.matches('^\\d+$', inputCode)) {
-                    inputCode = '+' + inputCode;
+                // Retain '+' only if it's the first character, remove all other non-digits
+                if (inputCode.startsWith('+')) {
+                    inputCode = '+' + inputCode.substring(1).replaceAll('[^\\d]', '');
+                } else if (inputCode.startsWith('00')) {
+                    inputCode = '+' + inputCode.substring(2).replaceAll('[^\\d]', '');
+                } else {
+                    inputCode = inputCode.replaceAll('[^\\d]', '');
+                    if (inputCode.length() <= 3 && Pattern.matches('^\\d+$', inputCode)) {
+                        inputCode = '+' + inputCode;
+                    }
                 }
 
+                // Validate against known codes
                 lead.Country_Code_Phone__c = validCodes.contains(inputCode) ? inputCode : '+65';
             }
 
