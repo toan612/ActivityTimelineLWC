@@ -1,9 +1,3 @@
-// This class handles the creation of tour bookings by processing incoming JSON requests.
-// It checks for existing leads, creates new leads if necessary, and creates an event for the tour booking.
-// The event is assigned to the appropriate owner based on the lead or user email provided.
-// The class is designed to be used as a REST API endpoint for creating tour bookings in Salesforce.
-
-
 @RestResource(urlMapping='/CreateTourBooking/*')
 global with sharing class TourBookingAPI {
 
@@ -11,6 +5,7 @@ global with sharing class TourBookingAPI {
     global static void createEventForLead() {
         RestRequest req = RestContext.request;
         RestResponse res = RestContext.response;
+        res.addHeader('Content-Type', 'application/json');
 
         try {
             // Parse incoming JSON
@@ -34,31 +29,43 @@ global with sharing class TourBookingAPI {
 
             if (String.isBlank(email)) {
                 res.statusCode = 400;
-                res.responseBody = Blob.valueOf('Email is required.');
+                res.responseBody = Blob.valueOf('{"error": "Email is required."}');
                 return;
             }
 
             Id eventOwnerId;
             Lead leadRecord;
+            String ownerEmail;
 
-            // Try to find existing Lead
-            List<Lead> leads = [SELECT Id, OwnerId FROM Lead WHERE Email = :email LIMIT 1];
+            // Try to find existing Lead (with Owner email)
+            List<Lead> leads = [
+                SELECT Id, OwnerId, Owner.Email
+                FROM Lead
+                WHERE Email = :email
+                LIMIT 1
+            ];
 
             if (!leads.isEmpty()) {
                 leadRecord = leads[0];
                 eventOwnerId = leadRecord.OwnerId;
+                ownerEmail = leadRecord.Owner.Email;
             } else {
                 // Lookup active user by userEmail
                 Id ownerId;
-                List<User> users = [SELECT Id FROM User WHERE Email = :userEmail AND IsActive = true LIMIT 1];
+                List<User> users = [
+                    SELECT Id
+                    FROM User
+                    WHERE Email = :userEmail AND IsActive = true
+                    LIMIT 1
+                ];
 
                 if (!users.isEmpty()) {
                     ownerId = users[0].Id;
                 } else {
-                    ownerId = '005Io000001Nu6aIAC'; // <--- Replace with actual default user Id
+                    ownerId = '005Io000001Nu6aIAC'; // Replace with your default user Id
                 }
 
-                // Create new lead (without Status)
+                // Create new Lead
                 leadRecord = new Lead(
                     FirstName = firstName,
                     LastName = lastName,
@@ -88,12 +95,22 @@ global with sharing class TourBookingAPI {
 
             insert evt;
 
+            // Build response JSON
+            Map<String, Object> result = new Map<String, Object>();
+            result.put('leadId', leadRecord.Id);
+            if (ownerEmail != null) {
+                result.put('ownerEmail', ownerEmail);
+            }
+            else {
+                result.put('ownerEmail', null);
+            }
+
             res.statusCode = 201;
-            res.responseBody = Blob.valueOf('Lead ID: ' + leadRecord.Id);
+            res.responseBody = Blob.valueOf(JSON.serialize(result));
 
         } catch (Exception ex) {
             res.statusCode = 500;
-            res.responseBody = Blob.valueOf('Error: ' + ex.getMessage());
+            res.responseBody = Blob.valueOf('{"error": "' + ex.getMessage().escapeHtml4() + '"}');
         }
     }
 }
