@@ -35,7 +35,7 @@ global with sharing class TourBookingAPI {
 
             Id eventOwnerId;
             Lead leadRecord;
-            String ownerEmail;
+            String ownerEmail = null;
 
             // Try to find existing Lead (with Owner email)
             List<Lead> leads = [
@@ -62,10 +62,10 @@ global with sharing class TourBookingAPI {
                 if (!users.isEmpty()) {
                     ownerId = users[0].Id;
                 } else {
-                    ownerId = '005Io000001Nu6aIAC'; // Replace with your default user Id
+                    ownerId = '005Io000001Nu6aIAC'; // <-- Updated default Owner Id
                 }
 
-                // Create new Lead
+                // Create new Lead (ownerEmail remains null)
                 leadRecord = new Lead(
                     FirstName = firstName,
                     LastName = lastName,
@@ -95,15 +95,10 @@ global with sharing class TourBookingAPI {
 
             insert evt;
 
-            // Build response JSON
+            // Build JSON response
             Map<String, Object> result = new Map<String, Object>();
             result.put('leadId', leadRecord.Id);
-            if (ownerEmail != null) {
-                result.put('ownerEmail', ownerEmail);
-            }
-            else {
-                result.put('ownerEmail', null);
-            }
+            result.put('ownerEmail', ownerEmail); // May be null
 
             res.statusCode = 201;
             res.responseBody = Blob.valueOf(JSON.serialize(result));
