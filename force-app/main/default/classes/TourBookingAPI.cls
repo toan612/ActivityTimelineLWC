@@ -1,6 +1,9 @@
 @RestResource(urlMapping='/CreateTourBooking/*')
 global with sharing class TourBookingAPI {
 
+    // Default owner if no matching active user is found
+    private static final Id DEFAULT_OWNER_ID = '005Io000001Nu6aIAC';
+
     @HttpPost
     global static void createEventForLead() {
         RestRequest req = RestContext.request;
@@ -8,104 +11,114 @@ global with sharing class TourBookingAPI {
         res.addHeader('Content-Type', 'application/json');
 
         try {
-            // Parse incoming JSON
-            String body = req.requestBody.toString();
-            Map<String, Object> input = (Map<String, Object>) JSON.deserializeUntyped(body);
+            /* -------- 1. Parse JSON -------- */
+            Map<String, Object> input = (Map<String, Object>)JSON.deserializeUntyped(
+                req.requestBody.toString()
+            );
 
-            // Extract input parameters
-            String email = (String) input.get('email');
-            String firstName = (String) input.get('firstName');
-            String lastName = (String) input.get('lastName');
-            String company = (String) input.get('company');
-            String phoneNumber = (String) input.get('phoneNumber');
-            String countryCode = (String) input.get('countryCode');
-            String description = (String) input.get('description');
-            String campaignId = (String) input.get('campaignID');
-            String bookingAppointmentId = (String) input.get('bookingAppointmentId');
-            String userEmail = (String) input.get('userEmail');
-
-            Datetime startDate = Datetime.valueOf((String) input.get('startDate'));
-            Datetime endDate = Datetime.valueOf((String) input.get('endDate'));
-
+            /* -------- 2. Extract required fields -------- */
+            String email              = (String)input.get('email');
             if (String.isBlank(email)) {
-                res.statusCode = 400;
-                res.responseBody = Blob.valueOf('{"error": "Email is required."}');
+                res.statusCode  = 400;
+                res.responseBody = Blob.valueOf('{"error":"Email is required"}');
                 return;
             }
 
-            Id eventOwnerId;
-            Lead leadRecord;
+            /* Lead-related input */
+            String firstName          = (String)input.get('firstName');
+            String lastName           = (String)input.get('lastName');
+            String company            = (String)input.get('company');
+            String phoneNumber        = (String)input.get('phoneNumber');
+            String countryCode        = (String)input.get('countryCode');
+            String description        = (String)input.get('description');
+            String userEmail          = (String)input.get('userEmail');
+
+            /* Event-related input */
+            Datetime startDate        = Datetime.valueOf((String)input.get('startDate'));
+            Datetime endDate          = Datetime.valueOf((String)input.get('endDate'));
+            String campaignId         = (String)input.get('campaignID');
+            String bookingApptId      = (String)input.get('bookingAppointmentId');
+            String agencyService      = (String)input.get('agencyService');   // NEW
+            String tourType           = (String)input.get('tourType');        // NEW
+
+            /* -------- 3. Locate or create Lead -------- */
+            Lead   leadRecord;
+            Id     eventOwnerId;
             String ownerEmail = null;
 
-            // Try to find existing Lead (with Owner email)
             List<Lead> leads = [
                 SELECT Id, OwnerId, Owner.Email
-                FROM Lead
-                WHERE Email = :email
-                LIMIT 1
+                FROM   Lead
+                WHERE  Email = :email
+                LIMIT  1
             ];
 
             if (!leads.isEmpty()) {
-                leadRecord = leads[0];
+                /* Lead exists */
+                leadRecord   = leads[0];
                 eventOwnerId = leadRecord.OwnerId;
-                ownerEmail = leadRecord.Owner.Email;
+                ownerEmail   = leadRecord.Owner.Email;
             } else {
-                // Lookup active user by userEmail
-                Id ownerId;
-                List<User> users = [
-                    SELECT Id
-                    FROM User
-                    WHERE Email = :userEmail AND IsActive = true
-                    LIMIT 1
-                ];
-
-                if (!users.isEmpty()) {
-                    ownerId = users[0].Id;
-                } else {
-                    ownerId = '005Io000001Nu6aIAC'; // <-- Updated default Owner Id
+                /* Pick owner: active user by userEmail or default */
+                Id ownerId = DEFAULT_OWNER_ID;
+                if (!String.isBlank(userEmail)) {
+                    List<User> users = [
+                        SELECT Id
+                        FROM   User
+                        WHERE  Email = :userEmail
+                               AND IsActive = TRUE
+                        LIMIT  1
+                    ];
+                    if (!users.isEmpty()) {
+                        ownerId = users[0].Id;
+                    }
                 }
 
-                // Create new Lead (ownerEmail remains null)
                 leadRecord = new Lead(
-                    FirstName = firstName,
-                    LastName = lastName,
-                    Company = company,
-                    Phone = phoneNumber,
-                    Country_Code_Phone__c = countryCode,
-                    Email = email,
-                    OwnerId = ownerId,
-                    School_Applying_For__c = 'World Academy',
-                    Lead_Form_Type__c = 'Tour Form'
+                    FirstName               = firstName,
+                    LastName                = lastName,
+                    Company                 = company,
+                    Phone                   = phoneNumber,
+                    Country_Code_Phone__c   = countryCode,
+                    Email                   = email,
+                    OwnerId                 = ownerId,
+                    School_Applying_For__c  = 'World Academy',
+                    Lead_Form_Type__c       = 'Tour Form'
                 );
                 insert leadRecord;
 
-                eventOwnerId = ownerId;
+                eventOwnerId = ownerId;     // ownerEmail remains null for new lead
             }
 
-            // Create Event assigned to determined owner
-            Event evt = new Event();
-            evt.StartDateTime = startDate;
-            evt.EndDateTime = endDate;
-            evt.Subject = 'Tour booking';
-            evt.Campaign_ID__c = campaignId;
-            evt.MS_Booking_Appointment_ID__c = bookingAppointmentId;
-            evt.WhoId = leadRecord.Id;
-            evt.OwnerId = eventOwnerId;
-            evt.Description = description;
-
+            /* -------- 4. Create Event -------- */
+            Event evt = new Event(
+                StartDateTime                 = startDate,
+                EndDateTime                   = endDate,
+                Subject                       = 'Tour booking',
+                Campaign_ID__c                = campaignId,
+                MS_Booking_Appointment_ID__c  = bookingApptId,
+                Description                   = description,
+                WhoId                         = leadRecord.Id,
+                OwnerId                       = eventOwnerId,
+                Using_Agency_Service__c       = agencyService,    // NEW mapping
+                Tour_Type__c                  = tourType          // NEW mapping
+            );
             insert evt;
 
-            // Build JSON response
-            Map<String, Object> result = new Map<String, Object>();
-            result.put('leadId', leadRecord.Id);
-            result.put('ownerEmail', ownerEmail); // May be null
+            /* -------- 5. Build JSON response -------- */
+            Map<String, Object> result = new Map<String, Object>{
+                'leadId'    => leadRecord.Id,
+                'ownerEmail'=> ownerEmail        // may be null
+            };
 
-            res.statusCode = 201;
+            res.statusCode  = 201;
             res.responseBody = Blob.valueOf(JSON.serialize(result));
 
         } catch (Exception ex) {
-            res.statusCode = 500;
-            res.responseBody = Blob.valueOf('{"error": "' + ex.getMessage().escapeHtml4() + '"}');
+            res.statusCode  = 500;
+            res.responseBody = Blob.valueOf(
+                '{"error":"' + ex.getMessage().escapeHtml4() + '"}'
+            );
         }
     }
 }
