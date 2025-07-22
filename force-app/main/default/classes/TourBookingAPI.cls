@@ -44,7 +44,7 @@ global with sharing class TourBookingAPI {
             /* -------- 3. Locate or create Lead -------- */
             Lead   leadRecord;
             Id     eventOwnerId;
-            String ownerEmail = null;
+            String ownerEmail = 'noEmail';
 
             List<Lead> leads = [
                 SELECT Id, OwnerId, Owner.Email
@@ -85,6 +85,8 @@ global with sharing class TourBookingAPI {
                     School_Applying_For__c  = 'World Academy',
                     Lead_Form_Type__c       = 'Tour Form'
                 );
+                LeadPhoneNormalizer.normalize(leadRecord); // Normalize phone and country code
+
                 insert leadRecord;
 
                 eventOwnerId = ownerId;     // ownerEmail remains null for new lead
@@ -100,8 +102,8 @@ global with sharing class TourBookingAPI {
                 Description                   = description,
                 WhoId                         = leadRecord.Id,
                 OwnerId                       = eventOwnerId,
-                Using_Agency_Service__c       = agencyService,    // NEW mapping
-                Tour_Type__c                  = tourType          // NEW mapping
+                Using_Agency_Service__c       = agencyService, 
+                Tour_Type__c                  = tourType      
             );
             insert evt;
 
