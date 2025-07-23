@@ -78,15 +78,17 @@ global with sharing class TourBookingAPI {
                     leadRecord = new Lead(
                         FirstName               = firstName,
                         LastName                = lastName,
-                        Company                 = company,
-                        MobilePhone             = countryCode+phoneNumber,
+                        Company                 = company,                        
+                        MobilePhone             = phoneNumber,
+                        Country_Code_Phone__c   = countryCode,
                         Email                   = email,
                         OwnerId                 = ownerId,
                         Region__c               = country,
                         Lead_Form_Type__c       = 'Tour Form'
                     );
                     LeadPhoneNormalizer.normalize(leadRecord);
-                    system.debug(leadRecord);
+                    leadRecord.MobilePhone = leadRecord.Country_Code_Phone__c+leadRecord.MobilePhone;
+                    system.debug('Lead Mobile Phone: '+leadRecord.mobilePhone);
                     insert leadRecord;
                 }
 
@@ -108,10 +110,10 @@ global with sharing class TourBookingAPI {
                 WhoId                         = whoId,
                 OwnerId                       = ownerId,
                 Using_Agency_Service__c       = agencyService, 
-                Tour_Type__c                  = tourType      
+                Tour_Type__c                  = tourType,
+                Status__c                     = 'Responded'
             );
             insert evt;
-            system.debug(ownerEmail);
 
             Map<String, Object> result = new Map<String, Object>{
                 'whoId'      => whoId,

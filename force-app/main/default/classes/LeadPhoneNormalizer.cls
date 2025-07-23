@@ -34,9 +34,9 @@ public class LeadPhoneNormalizer {
         }
 
         // Normalize Phone
-        if (!String.isBlank(lead.Phone)) {
-            String cleanedPhone = lead.Phone.replaceAll('[^\\d]', '');
-            lead.Phone = String.isNotBlank(cleanedPhone) ? cleanedPhone : null;
+        if (!String.isBlank(lead.MobilePhone)) {
+            String cleanedPhone = lead.MobilePhone.replaceAll('[^\\d]', '');
+            lead.MobilePhone = String.isNotBlank(cleanedPhone) ? cleanedPhone : null;
         }
     }
 }
