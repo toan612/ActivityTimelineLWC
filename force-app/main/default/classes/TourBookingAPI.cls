@@ -57,7 +57,9 @@ global with sharing class TourBookingAPI {
                 /* Lead exists */
                 leadRecord   = leads[0];
                 eventOwnerId = leadRecord.OwnerId;
-                ownerEmail   = leadRecord.Owner.Email;
+                if (leadRecord.Owner.Email != userEmail) {
+                    ownerEmail = leadRecord.Owner.Email;
+                }
             } else {
                 /* Pick owner: active user by userEmail or default */
                 Id ownerId = DEFAULT_OWNER_ID;
