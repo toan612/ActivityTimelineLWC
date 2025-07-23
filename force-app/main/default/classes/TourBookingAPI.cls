@@ -1,7 +1,7 @@
 @RestResource(urlMapping='/CreateTourBooking/*')
 global with sharing class TourBookingAPI {
 
-    private static final Id DEFAULT_OWNER_ID = '005Io000001Nu6aIAC';
+    private static final Id DEFAULT_OWNER_ID = '005BS000008RX6XYAW';
 
     @HttpPost
     global static void createEventForLead() {
@@ -37,7 +37,7 @@ global with sharing class TourBookingAPI {
 
             Id ownerId     = DEFAULT_OWNER_ID;
             Id whoId       = null;
-            String ownerEmail = 'noEmail';
+            String ownerEmail = null;
 
             /* -------- 3. Locate Contact or Lead -------- */
             List<Contact> contacts = [
@@ -79,12 +79,14 @@ global with sharing class TourBookingAPI {
                         FirstName               = firstName,
                         LastName                = lastName,
                         Company                 = company,
-                        Mobile                  = countryCode+phoneNumber,
+                        MobilePhone             = countryCode+phoneNumber,
                         Email                   = email,
                         OwnerId                 = ownerId,
-                        Region__c               = country
+                        Region__c               = country,
+                        Lead_Form_Type__c       = 'Tour Form'
                     );
                     LeadPhoneNormalizer.normalize(leadRecord);
+                    system.debug(leadRecord);
                     insert leadRecord;
                 }
 
@@ -99,7 +101,7 @@ global with sharing class TourBookingAPI {
             Event evt = new Event(
                 StartDateTime                 = startDate,
                 EndDateTime                   = endDate,
-                Subject                       = 'Tour booking',
+                Subject                       = tourType,
                 Campaign_ID__c                = campaignId,
                 MS_Booking_Appointment_ID__c  = bookingApptId,
                 Description                   = description,
@@ -109,6 +111,7 @@ global with sharing class TourBookingAPI {
                 Tour_Type__c                  = tourType      
             );
             insert evt;
+            system.debug(ownerEmail);
 
             Map<String, Object> result = new Map<String, Object>{
                 'whoId'      => whoId,
