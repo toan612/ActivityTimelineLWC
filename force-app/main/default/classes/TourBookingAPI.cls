@@ -78,16 +78,13 @@ global with sharing class TourBookingAPI {
                     leadRecord = new Lead(
                         FirstName               = firstName,
                         LastName                = lastName,
-                        Company                 = company,                        
-                        MobilePhone             = phoneNumber,
-                        Country_Code_Phone__c   = countryCode,
+                        Company                 = company,
                         Email                   = email,
                         OwnerId                 = ownerId,
                         Region__c               = country,
                         Lead_Form_Type__c       = 'Tour Form'
                     );
-                    LeadPhoneNormalizer.normalize(leadRecord);
-                    leadRecord.MobilePhone = leadRecord.Country_Code_Phone__c+leadRecord.MobilePhone;
+                    leadRecord.MobilePhone = LeadPhoneNormalizer.normalize(countryCode,phoneNumber);
                     system.debug('Lead Mobile Phone: '+leadRecord.mobilePhone);
                     insert leadRecord;
                 }
